@@ -1,0 +1,495 @@
+/* Checking for NULL values 
+SELECT *
+FROM data_time_series_covid19
+WHERE Province IS NULL
+   OR [Country/Region] IS NULL
+   OR Latitude IS NULL
+   OR Longitude IS NULL
+   OR Date IS NULL
+   OR Confirmed IS NULL
+   OR Deaths IS NULL
+   OR Recovered IS NULL;
+*/
+
+/*  Updated all NULL values with 0
+UPDATE data_time_series_covid19 
+SET Latitude = coalesce(latitude,0),
+Longitude = coalesce(longitude,0),
+Province = coalesce(province,0),
+[Country/Region] = coalesce([country/region], 0),
+date = coalesce(date, 0),
+Confirmed = coalesce(confirmed, 0),
+Deaths = coalesce(Deaths, 0),
+Recovered = coalesce(recovered, 0)
+
+WHERE Province IS NULL
+   OR [Country/Region] IS NULL
+   OR Latitude IS NULL
+   OR Longitude IS NULL
+   OR Date IS NULL
+   OR Confirmed IS NULL
+   OR Deaths IS NULL
+   OR Recovered IS NULL;
+*/
+
+/* Checking the first 10 rows after update
+
+SELECT * FROM
+data_time_series_covid19
+LIMIT 10;
+
+*/
+
+/* The Date column was in Text Format, so we firstly created a new column 'date_converted' then updated
+the new column with data in DATE format.
+
+ALTER TABLE data_time_series_covid19
+ADD COLUMN date_converted DATE;
+
+UPDATE data_time_series_covid19
+SET date_converted = 
+    SUBSTR(date, 7, 4) || '-' ||  -- Year
+    SUBSTR(date, 4, 2) || '-' ||  -- Month
+    SUBSTR(date, 1, 2);           -- Day
+
+Using Substring we extracted parts of the Date and assigned them as Month fro charaters positioned 7 to 14 and so on.
+
+SELECT
+date, date_converted
+FROM
+data_time_series_covid19
+
+Then printed them next to each other to see if they were matched or not to verify if the conversion was right or not.
+*/
+
+/* We also calculated the Maximum, Minimum, Average - Confimred, Deaths, Recovered for each month by year
+select
+month(Date) as Month,
+year(Date) as Year,
+max(confirmed) as Max_Confirmed,
+max(Deaths) as Max_Deaths,
+max(Recovered) as Max_Recovered
+from
+test.my_table
+group by
+Year, month
+ORDER by
+year, month
+;
+
+select
+month(Date) as Month,
+year(Date) as Year,
+min(confirmed) as Min_Confirmed,
+min(Deaths) as Min_Deaths,
+min(Recovered) as Min_Recovered
+from
+test.my_table
+group by
+Year, month
+ORDER by
+year, month
+
+select
+month(Date) as Month,
+year(Date) as Year,
+round(avg(confirmed)) as Avg_Confirmed,
+round(avg(Deaths)) as Avg_Deaths,
+round(avg(Recovered)) as Avg_Recovered
+from
+test.my_table
+group by
+Year, month
+ORDER by
+year, month
+
+*/
+
+/* We calculated the Average in the query above which is the mean, we now calculate Median
+select avg(t1.confirmed) as median_recovered
+from
+(
+Select Confirmed,
+row_number() over (Order By Confirmed) as Rn,
+count(*) over ()  as Tr
+from
+test.my_table
+) as t1
+where t1.rn in 
+(
+floor((Tr + 1) / 2),
+floor((Tr + 2) / 2)
+)
+;
+
+select avg(t1.Deaths) as median_deaths 
+from
+(
+Select Deaths,
+row_number() over (order by Deaths) as Rn,
+count(*) over () as Tr
+from
+test.my_table
+) as t1
+
+where t1.rn in
+(
+floor((Tr + 1) / 2),
+floor((Tr + 2) / 2)
+)
+
+select avg(t1.Recovered) as median_recovered
+from
+(
+Select Recovered,
+row_number() over (order by Recovered) as Rn,
+count(*) over () as Tr
+from
+test.my_table
+) as t1
+
+where t1.rn in
+(
+floor((Tr + 1) / 2),
+floor((Tr + 2) / 2)
+)
+
+*/
+
+/* Variance of Confrimed, Deaths and Recovered
+
+select
+round(var_pop(Confirmed)) as Var_Confirmed,
+round(var_pop(Deaths)) as Var_deaths,
+round(var_pop(Recovered)) as Var_Recovered
+from
+test.my_table
+;
+
+*/
+
+/* Next is the Standard Deviation of all values
+
+select
+round(stddev(Confirmed)) as Stddev_Confirmed,
+round(stddev(Deaths)) as Stddev_deaths,
+round(stddev(Recovered)) as Stddev_Recovered
+from
+test.my_table
+;
+*/
+
+/* Also the range
+
+select
+max(Confirmed) - min(Confirmed) as Range_Confimred
+from
+test.my_table
+;
+
+;
+
+select
+max(Deaths) - min(Deaths) as Range_Deaths
+from
+test.my_table
+;
+
+;
+
+select
+max(Recovered) - min(Recovered) as Range_Recovered
+from
+test.my_table
+;
+
+*/
+
+/* We also calculated the mode i.e., the most recurring value in the dataset
+
+select 
+distinct(confirmed) as mode_confirmed,
+count(confirmed) as frequency
+from
+test.my_table
+group by confirmed
+order by frequency desc
+limit 1
+;
+
+select 
+distinct(deaths) as mode_deaths,
+count(deaths) as frequency
+from
+test.my_table
+group by deaths
+order by frequency desc
+limit 1
+;
+
+select 
+distinct(recovered) as mode_recovered,
+count(recovered) as frequency
+from
+test.my_table
+group by recovered
+order by frequency desc
+limit 1
+;
+*/
+
+/* I also checked how the data is spread out month on month and year on year
+
+select
+month(date) as month,
+round(avg(confirmed)) as avg_confirmed,
+round(variance(confirmed)) as var_confirmed,
+round(stddev(Confirmed)) as stddev_confirmed
+from
+test.my_table
+group by month
+;
+
+select
+Year(date) as year,
+round(avg(confirmed)) as avg_confirmed,
+round(variance(confirmed)) as var_confirmed,
+round(stddev(Confirmed)) as stddev_confirmed
+from
+test.my_table
+group by year
+;
+
+select
+month(date) as month,
+round(avg(deaths)) as avg_deaths,
+round(variance(deaths)) as var_deaths,
+round(stddev(deaths)) as stddev_deaths
+from
+test.my_table
+group by month
+;
+
+select
+year(date) as year,
+round(avg(deaths)) as avg_deaths,
+round(variance(deaths)) as var_deaths,
+round(stddev(deaths)) as stddev_deaths
+from
+test.my_table
+group by year
+;
+
+select
+month(date) as month,
+round(avg(recovered)) as avg_recovered,
+round(variance(recovered)) as var_recovered,
+round(stddev(recovered)) as stddev_recovered
+from
+test.my_table
+group by month
+;
+
+select
+year(date) as year,
+round(avg(recovered)) as avg_recovered,
+round(variance(recovered)) as var_recovered,
+round(stddev(recovered)) as stddev_recovered
+from
+test.my_table
+group by year
+;
+
+*/
+
+/* Checking for the top 10 confirmed, deaths and recovered cases accordingly
+
+select *
+from test.my_table
+order by confirmed desc
+limit 10
+;
+
+select *
+from test.my_table
+order by deaths desc
+limit 10
+;
+
+select *
+from test.my_table
+order by recovered desc
+limit 10
+;
+
+*/
+
+/* Calculating the 50th, 60th, 90 and 95th percentile value
+
+select
+avg(case when rn in (Floor((Tr + 1) * 0.5), Floor((Tr + 2) * 0.5)) then confirmed end) as pct_50,
+avg(case when rn in (Floor((Tr + 1) * 0.6), Floor((Tr + 2) * 0.6)) then confirmed end) as pct_60,
+avg(case when rn in (Floor((Tr + 1) * 0.9), Floor((Tr + 2) * 0.9)) then confirmed end) as pct_90,
+avg(case when rn in (Floor((Tr + 1) * 0.95), Floor((Tr + 2) * 0.95)) then confirmed end) as pct_95
+
+from
+(
+select confirmed,
+row_number() over (order by confirmed) as rn,
+count(*) over () as Tr
+from test.my_table 
+) as t1
+
+select
+avg(case when rn in (Floor((Tr + 1) * 0.5), Floor((Tr + 2) * 0.5)) then deaths end) as pct_50,
+avg(case when rn in (Floor((Tr + 1) * 0.6), Floor((Tr + 2) * 0.6)) then deaths end) as pct_60,
+avg(case when rn in (Floor((Tr + 1) * 0.9), Floor((Tr + 2) * 0.9)) then deaths end) as pct_90,
+avg(case when rn in (Floor((Tr + 1) * 0.95), Floor((Tr + 2) * 0.95)) then deaths end) as pct_95
+
+from
+(
+select deaths,
+row_number() over (order by deaths) as rn,
+count(*) over () as Tr
+from test.my_table 
+) as t1
+
+select
+avg(case when rn in (Floor((Tr + 1) * 0.5), Floor((Tr + 2) * 0.5)) then recovered end) as pct_50,
+avg(case when rn in (Floor((Tr + 1) * 0.6), Floor((Tr + 2) * 0.6)) then recovered end) as pct_60,
+avg(case when rn in (Floor((Tr + 1) * 0.9), Floor((Tr + 2) * 0.9)) then recovered end) as pct_90,
+avg(case when rn in (Floor((Tr + 1) * 0.95), Floor((Tr + 2) * 0.95)) then recovered end) as pct_95
+
+from
+(
+select recovered,
+row_number() over (order by recovered) as rn,
+count(*) over () as Tr
+from test.my_table 
+) as t1
+
+After calculating the average values and the percentile values I got know the dataset is highly skewed with the average confirmed cases being 1256, however the 50th percentie is 3 and 95th percentile 1440 which shows nearly 90% of the data in confirmed column is below the average value it is just the 5% of the data in the confirmed column is so extremely high that it hiked up the average, similar for the Deaths and Recovered columns.
+
+*/    
+
+/* Calculating the discrete percentile in SQL which unlike continuous does not interpolate if the value falls between two rows.
+
+select
+avg(case when rn in (ceil((Tr * 0.6))) then confirmed end) as disc60_confirmed,
+avg(case when rn in (ceil((Tr * 0.5))) then confirmed end) as disc50_confirmed,
+avg(case when rn in (ceil((Tr * 0.9))) then confirmed end) as disc90_confirmed,
+avg(case when rn in (ceil((Tr * 0.95))) then confirmed end) as disc95_confirmed
+
+from 
+(
+select confirmed,
+row_number() over (order by confirmed) as rn,
+count(*) over () as Tr
+from 
+test.my_table
+) as t1
+
+select
+avg(case when rn in (ceil((Tr * 0.6))) then deaths end) as disc60_deaths,
+avg(case when rn in (ceil((Tr * 0.5))) then deaths end) as disc50_deaths,
+avg(case when rn in (ceil((Tr * 0.9))) then deaths end) as disc90_deaths,
+avg(case when rn in (ceil((Tr * 0.95))) then deaths end) as disc95_deaths
+
+from 
+(
+select deaths,
+row_number() over (order by deaths) as rn,
+count(*) over () as Tr
+from 
+test.my_table
+) as t1
+
+select
+avg(case when rn in (ceil((Tr * 0.6))) then recovered end) as disc60_recovered,
+avg(case when rn in (ceil((Tr * 0.5))) then recovered end) as disc50_recovered,
+avg(case when rn in (ceil((Tr * 0.9))) then recovered end) as disc90_recovered,
+avg(case when rn in (ceil((Tr * 0.95))) then recovered end) as disc95_recovered
+
+from 
+(
+select recovered,
+row_number() over (order by recovered) as rn,
+count(*) over () as Tr
+from 
+test.my_table
+) as t1
+
+*/
+
+/* Here we calculated the pearson correlation between the three coefficients to see if one increases does the other as well the closer the value to one the greater the correlation.
+
+SELECT 
+(
+(Avg(Confirmed * Deaths) - (Avg(Confirmed) * Avg(Deaths))) / (stddev(Confirmed) * stddev(Deaths))
+
+) AS 'Cor_cf_dt'
+FROM
+test.my_table
+;
+
+SELECT 
+(
+(Avg(Confirmed * Recovered) - (Avg(Confirmed) * Avg(Recovered))) / (stddev(Confirmed) * stddev(Recovered))
+
+) AS 'Cor_cf_rd'
+FROM
+test.my_table
+;
+
+SELECT 
+(
+(Avg(Deaths * Recovered) - (Avg(Deaths) * Avg(Recovered))) / (stddev(Deaths) * stddev(Recovered))
+
+) AS 'Cor_cf_rd'
+FROM
+test.my_table
+;
+
+*/
+
+/* Finally also calculating the linear regression for confirmed as x and deaths and y. Since y = mx + b
+
+select
+
+(avg(Deaths))-
+((count(confirmed)*sum(confirmed*deaths)) - sum(confirmed) * sum(deaths)) / 
+((count(confirmed)*sum(confirmed*confirmed)) - (sum(confirmed)*sum(confirmed)))
+*(avg(Confirmed))
+as intercept
+
+from
+test.my_table 
+
+
+;
+
+From this we got slope m as 0.01360387 and intercept y as 462.685689871541, hence putting in the equation y = mx + b we get,
+Deaths = 0.01360387 × Confirmed + 462.69
+ which means for every confirmed case the death goes up by 0.0136 and for every 10 confirmed cases the death goes up by 0.136 and 1.36 for every 100 confirmed cases.
+
+*/
+
+/* Similary calculating the linear regression with x as confirmed and y as recovered
+
+select
+
+(avg(Recovered))-
+((count(confirmed)*sum(confirmed*Recovered)) - sum(confirmed) * sum(Recovered)) / 
+((count(confirmed)*sum(confirmed*confirmed)) - (sum(confirmed)*sum(confirmed)))
+*(avg(Confirmed))
+as intercept
+
+from
+test.my_table 
+
+
+;
+
+We got Recovered = 0.5668 * Confirmed + 136.36, which says for every confirmed case there was 0.5668 recovered and for every 10 there were 5.668 recovered and 56.68 for every 100 confirmed cases.
+
+*/   
